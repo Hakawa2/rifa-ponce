@@ -7,15 +7,19 @@
 <title>Rifa de Éther TCG</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#111411;color:#f8efdd;font:16px/1.45 system-ui,sans-serif}main{max-width:1050px;margin:auto;padding:clamp(16px,4vw,48px)}header,.heading,.tools{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}header{border-bottom:1px solid #8c784d;padding-bottom:16px;color:#ebcb8e}h1,h2{font:normal clamp(40px,7vw,82px)/1.1 Georgia,serif;margin:0}h2{font-size:clamp(28px,4vw,42px)}header span{font-size:13px;font-weight:700;letter-spacing:.13em}.prizes{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin:20px 0 32px}.prizes img{width:100%;height:auto;display:block;border:1px solid #675b40}.heading p{margin:4px 0;color:#d7c9b0}.legend{color:#ffa8a2}.grid{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:clamp(2px,.6vw,7px);margin:18px 0}.num{position:relative;text-align:center;display:grid;place-items:center;min-height:clamp(36px,6vw,55px);background:#222823;border:1px solid #485046;border-radius:5px;color:#fff4de;font:650 clamp(14px,2.8vw,24px)/1 system-ui;font-variant-numeric:tabular-nums}.num.sold{background:#503035;border-color:#8c5557}.sold:before,.sold:after{position:absolute;content:'';width:65%;max-width:54px;height:2px;background:#ff8781;transform:rotate(32deg);pointer-events:none}.sold:after{transform:rotate(-32deg)}button{cursor:pointer}.tools{justify-content:flex-start;border-top:1px solid #675b40;margin-top:24px;padding-top:18px}.tools p{flex-basis:100%;margin:0;color:#e5ddcc}.action{background:#ebcb8e;color:#201d15;border:0;border-radius:5px;padding:12px 18px;font:600 16px system-ui}button:focus-visible{outline:3px solid #f7d482;outline-offset:2px;z-index:1}[hidden]{display:none!important}@media(max-width:600px){.prizes{grid-template-columns:repeat(2,1fr)}header span{font-size:11px}.grid{row-gap:5px}}
-@page{size:A4 portrait;margin:8mm}
+#printPoster{display:none}
+@page{size:A4 portrait;margin:0}
 @media print{
- body,main{background:white;color:black;margin:0;padding:0;max-width:none}
- header{color:#302818;padding-bottom:1mm}h1{font-size:22pt}header span{font-size:10pt}
+ html,body,main{background:#000;color:#fff4de;margin:0;max-width:none;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+ main{padding:8mm}
+ body.print-ready main{display:none}
+ body.print-ready #printPoster{display:block;width:210mm;height:296.9mm}
+ header{color:#ebcb8e;padding-bottom:1mm}h1{font-size:22pt}header span{font-size:10pt}
  .prizes{display:flex;justify-content:space-around;margin:2mm 0;gap:2mm}.prizes img{width:auto;height:42mm}
- h2{font-size:14pt}.heading p,.legend{color:#222;font-size:9pt}
+ h2{font-size:14pt}.heading p,.legend{color:#fff4de;font-size:9pt}
  .grid{grid-template-columns:repeat(10,1fr);gap:.5mm;margin:2mm 0}
- .num,.num.sold{min-height:0;height:7mm;padding:0;background:white;border:1px solid #777;color:#111;font-size:11pt}
- .sold:after{content:'×';width:auto;height:auto;background:none;transform:scaleX(1.7);font:22pt/1 Arial;color:#a22222}.sold:before{display:none}
+ .num,.num.sold{min-height:0;height:7mm;padding:0;border:1px solid #777;color:#fff4de;font-size:11pt}
+ .sold:after{content:'×';width:auto;height:auto;background:none;transform:scaleX(1.7);font:22pt/1 Arial;color:#ff8781}.sold:before{display:none}
  .tools{display:none}
 }
 </style>
@@ -115,16 +119,12 @@ function pdfPage(jpeg,w,h) {
   append('trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n'+start+'\n%%EOF\n');
   return new Blob(chunks,{type:'application/pdf'});
 }
-el('pdf').onclick=async ()=>{
-  const marked=new Set(sold);
-  const images=[...document.querySelectorAll('.prizes img')];
-  try {
-    await Promise.all(images.map(img=>img.decode()));
-    const canvas=document.createElement('canvas');
+const images=[...document.querySelectorAll('.prizes img')];
+function drawPoster(canvas,marked) {
     canvas.width=1654;canvas.height=2339;
     const g=canvas.getContext('2d');
-    g.fillStyle='#fff';g.fillRect(0,0,canvas.width,canvas.height);
-    g.fillStyle='#32291a';g.font='76px Georgia';g.fillText('Rifa de Éther',72,110);
+    g.fillStyle='#000';g.fillRect(0,0,canvas.width,canvas.height);
+    g.fillStyle='#ebcb8e';g.font='76px Georgia';g.fillText('Rifa de Éther',72,110);
     g.textAlign='right';g.font='bold 29px sans-serif';g.fillText('TCG   /   5 PRÊMIOS',1582,100);
     images.forEach((img,i)=>{const w=348*img.naturalWidth/img.naturalHeight;g.drawImage(img,72+(1510/images.length)*i+(1510/images.length-w)/2,145,w,348);});
     g.textAlign='left';g.font='48px Georgia';g.fillText('Escolha seu número',72,568);
@@ -132,14 +132,33 @@ el('pdf').onclick=async ()=>{
     g.textAlign='center';g.textBaseline='middle';g.font='bold 34px sans-serif';
     for(let n=1;n<=250;n++) {
       const x=72+((n-1)%10)*151,y=605+Math.floor((n-1)/10)*66;
-      g.fillStyle=marked.has(n)?'#f6e5e4':'#f6f4ef';g.fillRect(x,y,145,60);
-      g.strokeStyle='#bfb9aa';g.lineWidth=1;g.strokeRect(x,y,145,60);
-      g.fillStyle='#1e211e';g.fillText(n,x+72.5,y+32);
+      g.fillStyle=marked.has(n)?'#503035':'#222823';g.fillRect(x,y,145,60);
+      g.strokeStyle='#655e50';g.lineWidth=1;g.strokeRect(x,y,145,60);
+      g.fillStyle='#fff4de';g.fillText(n,x+72.5,y+32);
       if(marked.has(n)){
-        g.strokeStyle='#aa302f';g.lineWidth=4;g.beginPath();
+        g.strokeStyle='#ff8781';g.lineWidth=4;g.beginPath();
         g.moveTo(x+39,y+8);g.lineTo(x+106,y+52);g.moveTo(x+106,y+8);g.lineTo(x+39,y+52);g.stroke();
       }
     }
+}
+window.addEventListener('beforeprint',()=>{
+  if (!el('grid').childElementCount || !images.every(img=>img.complete && img.naturalWidth)) return;
+  let poster=el('printPoster');
+  if (!poster) {
+    poster=document.createElement('canvas');
+    poster.id='printPoster';
+    document.body.append(poster);
+  }
+  drawPoster(poster,new Set(sold));
+  document.body.classList.add('print-ready');
+});
+window.addEventListener('afterprint',()=>document.body.classList.remove('print-ready'));
+el('pdf').onclick=async ()=>{
+  const marked=new Set(sold);
+  try {
+    await Promise.all(images.map(img=>img.decode()));
+    const canvas=document.createElement('canvas');
+    drawPoster(canvas,marked);
     const jpg=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',0.95));
     download(pdfPage(new Uint8Array(await jpg.arrayBuffer()),canvas.width,canvas.height),'rifa-ether.pdf');
   } catch {message('Use a impressão do navegador e escolha Salvar como PDF.');window.print();}
